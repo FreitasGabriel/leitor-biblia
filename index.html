@@ -227,7 +227,7 @@ function openPres(i){
   const h=$("phelp");h.classList.add("show");clearTimeout(helpT);helpT=setTimeout(()=>h.classList.remove("show"),6000);
   try{P.requestFullscreen&&P.requestFullscreen().catch(()=>{})}catch(e){}
 }
-function closePres(){P.className="";if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+function closePres(){P.className="";if(document.fullscreenElement){keepOpen=true;document.exitFullscreen().catch(()=>{})}}
 async function step(d){
   if(busy)return;
   if(P.classList.contains("blank")){P.classList.remove("blank");return}
@@ -242,7 +242,12 @@ $("pclose").onclick=e=>{e.stopPropagation();closePres()};
 let awakeT;P.addEventListener("pointermove",()=>{P.classList.add("awake");clearTimeout(awakeT);awakeT=setTimeout(()=>P.classList.remove("awake"),2500)});
 P.addEventListener("click",e=>{if(e.target.closest(".phelp,.pclose"))return;step(e.clientX<innerWidth/3?-1:1)});
 addEventListener("resize",()=>{if(P.classList.contains("on"))fit()});
-document.addEventListener("fullscreenchange",()=>{if(P.classList.contains("on"))setTimeout(fit,50)});
+let wasFs=false,keepOpen=false;
+// No modo tela cheia o navegador "engole" o Esc; por isso, sair da tela cheia também fecha a apresentação
+document.addEventListener("fullscreenchange",()=>{
+  if(document.fullscreenElement){wasFs=true}
+  else if(wasFs){wasFs=false;if(keepOpen)keepOpen=false;else if(P.classList.contains("on")){closePres();return}}
+  if(P.classList.contains("on"))setTimeout(fit,50)});
 
 document.addEventListener("keydown",e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return;
@@ -256,7 +261,7 @@ document.addEventListener("keydown",e=>{
     else if(/^[1-4]$/.test(k)){per=+k;store.set("per",per);pi=Math.floor(pi/per)*per;slide()}
     else if(k==="c"||k==="C"){theme=(theme+1)%THEMES.length;store.set("theme",theme);applyP()}
     else if(k==="b"||k==="B"||k==="."){P.classList.toggle("blank")}
-    else if(k==="f"||k==="F"){document.fullscreenElement?document.exitFullscreen():P.requestFullscreen().catch(()=>{})}
+    else if(k==="f"||k==="F"){if(document.fullscreenElement){keepOpen=true;document.exitFullscreen()}else P.requestFullscreen().catch(()=>{})}
     return;
   }
   if(e.target.matches("select,input"))return;
