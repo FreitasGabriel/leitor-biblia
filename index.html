@@ -60,6 +60,11 @@ footer a{color:inherit}
 .prog i{display:block;height:100%;background:#e48a96;width:0;transition:width .2s}
 .phelp{position:absolute;top:16px;right:16px;font:13px Inter,sans-serif;opacity:0;transition:opacity .3s;background:rgba(40,40,40,.85);color:#fff;padding:12px 16px;border-radius:10px;line-height:1.7;cursor:default}
 #pres:hover .phelp.show{opacity:1}
+#pres.awake{cursor:default}
+.pclose{position:absolute;top:16px;left:16px;z-index:2;display:flex;align-items:center;gap:8px;height:48px;padding:0 18px 0 14px;border:0;border-radius:24px;background:rgba(60,60,60,.75);color:#fff;font:500 16px Inter,sans-serif;cursor:pointer;opacity:.25;transition:opacity .3s}
+.pclose svg{width:20px;height:20px}
+#pres.awake .pclose,.pclose:focus-visible{opacity:1}
+.pclose:focus-visible{outline:3px solid #e48a96;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -88,6 +93,7 @@ footer a{color:inherit}
 <footer id="credit"></footer>
 
 <div id="pres" role="dialog" aria-label="Modo apresentação">
+  <button class="pclose" id="pclose" title="Fechar apresentação (Esc)" aria-label="Fechar apresentação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Fechar</button>
   <div class="phelp show" id="phelp">
     → / Espaço / PageDown: avançar<br>← / PageUp: voltar<br>+ / −: tamanho da letra<br>
     1 a 4: versículos por tela<br>C: cores · B: tela preta · F: tela cheia<br>Esc: sair
@@ -198,7 +204,7 @@ const P=$("pres");
 const THEMES=["","blue","light"];
 let pi=0,per=store.get("per",1),pfs=store.get("pfs",5.2),theme=store.get("theme",0),busy=false,helpT;
 function applyP(){
-  P.className="on "+THEMES[theme];
+  const bl=P.classList.contains("blank");P.className="on "+THEMES[theme]+(bl?" blank":"");
   P.style.setProperty("--pfs",pfs+"vw");
 }
 function slide(){
@@ -232,7 +238,9 @@ async function step(d){
   busy=false;
   if(ok){pi=d>0?0:Math.max(0,Math.floor((verses.length-1)/per)*per);slide()}
 }
-P.addEventListener("click",e=>{if(e.target.closest(".phelp"))return;step(e.clientX<innerWidth/3?-1:1)});
+$("pclose").onclick=e=>{e.stopPropagation();closePres()};
+let awakeT;P.addEventListener("pointermove",()=>{P.classList.add("awake");clearTimeout(awakeT);awakeT=setTimeout(()=>P.classList.remove("awake"),2500)});
+P.addEventListener("click",e=>{if(e.target.closest(".phelp,.pclose"))return;step(e.clientX<innerWidth/3?-1:1)});
 addEventListener("resize",()=>{if(P.classList.contains("on"))fit()});
 document.addEventListener("fullscreenchange",()=>{if(P.classList.contains("on"))setTimeout(fit,50)});
 
